@@ -92,8 +92,6 @@ export async function POST(request: Request) {
   const scheduleText = scheduleLines.join("\n");
 
   const profileJson = profile?.data ? JSON.stringify(profile.data) : "{}";
-  const nowISO = new Date().toISOString();
-  const nowConstraint = ` startDateTime must be >= ${nowISO} (never in past).`;
 
   const dateInstruction = target
     ? `DATE CIBLE: ${dateISO} (${dayOfWeek}). startDateTime/endDateTime = ${dateISO}.`
@@ -108,7 +106,7 @@ ${dateInstruction}
 Profile: ${profileJson}
 
 Output: {title,description,startDateTime,endDateTime,location}
-Règles: pas de chevauchement, durée ~60min. "pause 12h-14h"→12:00-14:00.${nowConstraint}
+Règles: pas de chevauchement, durée ~60min. "pause 12h-14h"→12:00-14:00. Ne jamais prendre une date inférieure au jour actuel.
 JSON only.`;
 
   try {
