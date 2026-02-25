@@ -1,0 +1,136 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mongodb"
+  url      = env("DATABASE_URL") // À configurer avec ton URI MongoDB Atlas
+}
+
+model User {
+  id           String          @id @default(auto()) @map("_id") @db.ObjectId
+  email        String          @unique
+  passwordHash String
+  displayName  String?
+  timezone     String          @default("Europe/Paris")
+
+  calendars    Calendar[]
+  shares       CalendarShare[] @relation("SharesReceived")
+
+  createdAt    DateTime        @default(now())
+  updatedAt    DateTime        @updatedAt
+}
+
+model Calendar {
+  id         String          @id @default(auto()) @map("_id") @db.ObjectId
+  ownerId    String          @db.ObjectId
+  owner      User            @relation(fields: [ownerId], references: [id])
+
+  name       String
+  color      String
+  isDefault  Boolean         @default(false)
+
+  events     Event[]
+  tasks      Task[]
+  shares     CalendarShare[] @relation("CalendarShares")
+
+  createdAt  DateTime        @default(now())
+  updatedAt  DateTime        @updatedAt
+}
+
+model CalendarShare {
+  id               String   @id @default(auto()) @map("_id") @db.ObjectId
+
+  calendarId       String   @db.ObjectId
+  calendar         Calendar @relation("CalendarShares", fields: [calendarId], references: [id])
+
+  sharedWithUserId String   @db.ObjectId
+  sharedWithUser   User     @relation("SharesReceived", fields: [sharedWithUserId], references: [id])
+
+  role             ShareRole
+
+  createdAt        DateTime @default(now())
+}
+
+model Event {
+  id               String           @id @default(auto()) @map("_id") @db.ObjectId
+
+  calendarId       String           @db.ObjectId
+  calendar         Calendar         @relation(fields: [calendarId], references: [id])
+
+  title            String
+  description      String?
+  location         String?
+
+  startDateTime    DateTime
+  endDateTime      DateTime
+  timezone         String
+
+  recurrenceType   RecurrenceType?
+  recurrenceInterval Int?
+  recurrenceCount  Int?
+  recurrenceUntil  DateTime?
+
+  reminders        Reminder[]
+
+  createdAt        DateTime        @default(now())
+  updatedAt        DateTime        @updatedAt
+}
+
+model Task {
+  id          String       @id @default(auto()) @map("_id") @db.ObjectId
+
+  calendarId  String       @db.ObjectId
+  calendar    Calendar     @relation(fields: [calendarId], references: [id])
+
+  title       String
+  description String?
+  dueDate     DateTime?
+
+  status      TaskStatus   @default(TODO)
+  priority    TaskPriority @default(NORMAL)
+
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @updatedAt
+}
+
+model Reminder {
+  id           String           @id @default(auto()) @map("_id") @db.ObjectId
+
+  eventId      String           @db.ObjectId
+  event        Event            @relation(fields: [eventId], references: [id])
+
+  offsetMinutes Int
+  channel      ReminderChannel  @default(NOTIFICATION)
+
+  createdAt    DateTime         @default(now())
+}
+
+enum ShareRole {
+  READ
+  WRITE
+}
+
+enum RecurrenceType {
+  DAILY
+  WEEKLY
+  MONTHLY
+}
+
+enum TaskStatus {
+  TODO
+  IN_PROGRESS
+  DONE
+}
+
+enum TaskPriority {
+  LOW
+  NORMAL
+  HIGH
+}
+
+enum ReminderChannel {
+  NOTIFICATION
+  EMAIL
+}
+

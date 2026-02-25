@@ -1,0 +1,7 @@
+AGENTS.MD
+project_context.md
+docs/
+*.md
+!README.md
+.cursor/
+.pnpm-debug.log*
