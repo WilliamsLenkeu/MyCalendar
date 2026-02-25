@@ -28,9 +28,12 @@ export interface EventData {
   calendar: CalendarData;
 }
 
+export type CreateMode = "manual" | "ai";
+
 export interface ModalState {
   open: boolean;
   defaultStart?: Date;
   defaultEnd?: Date;
   editEvent?: EventData;
+  mode?: CreateMode;
 }

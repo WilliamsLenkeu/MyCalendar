@@ -64,11 +64,28 @@ export async function PUT(
 
   if (startDateTime) {
     const d = new Date(startDateTime);
-    if (!isNaN(d.getTime())) data.startDateTime = d;
+    if (!isNaN(d.getTime())) {
+      const isUnchanged = Math.abs(d.getTime() - existing.startDateTime.getTime()) < 60_000;
+      if (d.getTime() < Date.now() && !isUnchanged) {
+        return NextResponse.json(
+          { error: "La date et l'heure de début ne peuvent pas être dans le passé" },
+          { status: 400 },
+        );
+      }
+      data.startDateTime = d;
+    }
   }
   if (endDateTime) {
     const d = new Date(endDateTime);
     if (!isNaN(d.getTime())) data.endDateTime = d;
+  }
+  const finalStart = (data.startDateTime as Date) ?? existing.startDateTime;
+  const finalEnd = (data.endDateTime as Date) ?? existing.endDateTime;
+  if (finalEnd.getTime() <= finalStart.getTime()) {
+    return NextResponse.json(
+      { error: "L'heure de fin doit être après l'heure de début" },
+      { status: 400 },
+    );
   }
   if (calendarId) {
     const cal = await prisma.calendar.findFirst({

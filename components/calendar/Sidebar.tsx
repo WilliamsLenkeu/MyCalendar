@@ -1,7 +1,8 @@
 "use client";
 
+import { useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { Calendar as CalendarIcon } from "lucide-react";
+import { Calendar as CalendarIcon, BrainCircuit, Loader2, Check } from "lucide-react";
 import type { CalendarData } from "@/lib/types";
 import { MiniCalendar } from "./MiniCalendar";
 import { CalendarList } from "./CalendarList";
@@ -15,6 +16,7 @@ interface Props {
   onRefreshCalendars: () => void;
   isOpen: boolean;
   onClose: () => void;
+  hasAi?: boolean;
 }
 
 export function Sidebar({
@@ -26,6 +28,7 @@ export function Sidebar({
   onRefreshCalendars,
   isOpen,
   onClose,
+  hasAi,
 }: Props) {
   return (
     <>
@@ -43,6 +46,12 @@ export function Sidebar({
               <MiniCalendar selectedDate={currentDate} onDateSelect={onDateSelect} />
               <div className="mx-4 border-t border-[#e0e0e0]" />
               <CalendarList calendars={calendars} visibleCalendarIds={visibleCalendarIds} onToggle={onToggleCalendar} onRefresh={onRefreshCalendars} />
+              {hasAi && (
+                <>
+                  <div className="mx-4 border-t border-[#e0e0e0]" />
+                  <AiAnalyzeButton currentDate={currentDate} />
+                </>
+              )}
             </div>
           </motion.aside>
         )}
@@ -75,10 +84,96 @@ export function Sidebar({
               <MiniCalendar selectedDate={currentDate} onDateSelect={(d) => { onDateSelect(d); onClose(); }} />
               <div className="mx-4 border-t border-[#e0e0e0]" />
               <CalendarList calendars={calendars} visibleCalendarIds={visibleCalendarIds} onToggle={onToggleCalendar} onRefresh={onRefreshCalendars} />
+              {hasAi && (
+                <>
+                  <div className="mx-4 border-t border-[#e0e0e0]" />
+                  <AiAnalyzeButton currentDate={currentDate} />
+                </>
+              )}
             </motion.aside>
           </>
         )}
       </AnimatePresence>
     </>
+  );
+}
+
+function AiAnalyzeButton({ currentDate }: { currentDate: Date }) {
+  const [status, setStatus] = useState<"idle" | "loading" | "done" | "error">("idle");
+  const [msg, setMsg] = useState("");
+
+  async function analyze() {
+    setStatus("loading");
+    setMsg("");
+    try {
+      const res = await fetch("/api/ai/analyze", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ date: currentDate.toISOString().slice(0, 10) }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setStatus("error");
+        setMsg(data.error ?? "Erreur");
+        return;
+      }
+      setStatus("done");
+      setMsg(`${data.stats?.nbr_taches ?? "?"} tâches analysées`);
+      setTimeout(() => setStatus("idle"), 4000);
+    } catch {
+      setStatus("error");
+      setMsg("Erreur réseau");
+    }
+  }
+
+  async function consolidate() {
+    setStatus("loading");
+    setMsg("Consolidation...");
+    try {
+      const res = await fetch("/api/ai/consolidate", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ days: 7 }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setStatus("error");
+        setMsg(data.error ?? "Erreur");
+        return;
+      }
+      setStatus("done");
+      setMsg("Profil mis à jour");
+      setTimeout(() => setStatus("idle"), 4000);
+    } catch {
+      setStatus("error");
+      setMsg("Erreur réseau");
+    }
+  }
+
+  return (
+    <div className="px-4 py-3">
+      <p className="mb-2 text-[11px] font-medium uppercase tracking-wider text-[#5f6368]">Intelligence artificielle</p>
+      <div className="space-y-1.5">
+        <button
+          onClick={analyze}
+          disabled={status === "loading"}
+          className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-[13px] font-medium text-[#3c4043] hover:bg-[#f1f3f4] transition-colors disabled:opacity-50"
+        >
+          {status === "loading" ? <Loader2 size={16} className="animate-spin text-[#8b5e34]" /> : status === "done" ? <Check size={16} className="text-[#188038]" /> : <BrainCircuit size={16} className="text-[#8b5e34]" />}
+          Analyser la journée
+        </button>
+        <button
+          onClick={consolidate}
+          disabled={status === "loading"}
+          className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-[13px] font-medium text-[#3c4043] hover:bg-[#f1f3f4] transition-colors disabled:opacity-50"
+        >
+          {status === "loading" ? <Loader2 size={16} className="animate-spin text-[#8b5e34]" /> : <BrainCircuit size={16} className="text-[#5f6368]" />}
+          Consolider le profil
+        </button>
+      </div>
+      {msg && (
+        <p className={`mt-1.5 text-[11px] ${status === "error" ? "text-[#d93025]" : "text-[#188038]"}`}>{msg}</p>
+      )}
+    </div>
   );
 }

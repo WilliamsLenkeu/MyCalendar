@@ -120,3 +120,10 @@ export function toDatetimeLocalValue(d: Date): string {
   const min = d.getMinutes().toString().padStart(2, "0");
   return `${iso}T${h}:${min}`;
 }
+
+/** Retourne la valeur min pour datetime-local (date/heure actuelle arrondie à la minute) */
+export function getDatetimeLocalMin(): string {
+  const now = new Date();
+  now.setSeconds(0, 0);
+  return toDatetimeLocalValue(now);
+}

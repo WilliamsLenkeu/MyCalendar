@@ -3,6 +3,12 @@
   "installCommand": "pnpm install",
   "buildCommand": "pnpm run build",
   "regions": ["cdg1"],
+  "crons": [
+    {
+      "path": "/api/cron/daily-analysis",
+      "schedule": "0 22 * * *"
+    }
+  ],
   "headers": [
     {
       "source": "/icon-192.png",

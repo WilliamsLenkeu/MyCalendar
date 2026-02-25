@@ -14,6 +14,10 @@ export default async function SettingsPage() {
         displayName: user.displayName,
         timezone: user.timezone,
       }}
+      aiConfig={{
+        provider: user.aiProvider ?? null,
+        hasApiKey: !!user.aiApiKeyEncrypted,
+      }}
     />
   );
 }

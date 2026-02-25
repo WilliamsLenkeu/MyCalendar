@@ -8,17 +8,22 @@ datasource db {
 }
 
 model User {
-  id           String          @id @default(auto()) @map("_id") @db.ObjectId
-  email        String          @unique
-  passwordHash String
-  displayName  String?
-  timezone     String          @default("Europe/Paris")
+  id                String          @id @default(auto()) @map("_id") @db.ObjectId
+  email             String          @unique
+  passwordHash      String
+  displayName       String?
+  timezone          String          @default("Europe/Paris")
 
-  calendars    Calendar[]
-  shares       CalendarShare[] @relation("SharesReceived")
+  aiProvider        AiProvider?
+  aiApiKeyEncrypted String?
 
-  createdAt    DateTime        @default(now())
-  updatedAt    DateTime        @updatedAt
+  calendars         Calendar[]
+  shares            CalendarShare[] @relation("SharesReceived")
+  dailyAnalyses     DailyAnalysis[]
+  habitProfile      HabitProfile?
+
+  createdAt         DateTime        @default(now())
+  updatedAt         DateTime        @updatedAt
 }
 
 model Calendar {
@@ -132,5 +137,32 @@ enum TaskPriority {
 enum ReminderChannel {
   NOTIFICATION
   EMAIL
+}
+
+enum AiProvider {
+  GEMINI
+  MISTRAL
+}
+
+model DailyAnalysis {
+  id        String   @id @default(auto()) @map("_id") @db.ObjectId
+  userId    String   @db.ObjectId
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  date      DateTime
+  data      Json
+  createdAt DateTime @default(now())
+
+  @@unique([userId, date])
+}
+
+model HabitProfile {
+  id        String   @id @default(auto()) @map("_id") @db.ObjectId
+  userId    String   @unique @db.ObjectId
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  version   String
+  periode   String
+  data      Json
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 }
 

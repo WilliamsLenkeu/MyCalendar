@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import {
   Menu, ChevronLeft, ChevronRight, Plus,
   MoreVertical, Settings, LogOut, Calendar,
+  PenLine, Sparkles,
 } from "lucide-react";
 import type { CalendarView, CalendarUser } from "@/lib/types";
 import { formatDateRange } from "@/lib/date-utils";
@@ -18,6 +19,11 @@ interface Props {
   onCreate: () => void;
   onToggleSidebar: () => void;
   user: CalendarUser;
+  hasAi?: boolean;
+  createMenuOpen?: boolean;
+  onCreateManual?: () => void;
+  onCreateAi?: () => void;
+  onCloseCreateMenu?: () => void;
 }
 
 const views: { id: CalendarView; label: string }[] = [
@@ -30,6 +36,7 @@ const spring = { type: "spring" as const, stiffness: 500, damping: 30 };
 
 export function CalendarHeader({
   view, currentDate, onViewChange, onNavigate, onCreate, onToggleSidebar, user,
+  hasAi, createMenuOpen, onCreateManual, onCreateAi, onCloseCreateMenu,
 }: Props) {
   const router = useRouter();
   const initial = (user.displayName ?? user.email ?? "?").trim().charAt(0).toUpperCase() || "?";
@@ -106,16 +113,56 @@ export function CalendarHeader({
           </div>
 
           {/* FAB Créer — desktop */}
-          <motion.button
-            onClick={onCreate}
-            className="hidden sm:flex items-center gap-2 rounded-2xl bg-white px-5 py-3 text-[14px] font-medium text-[#3c4043] shadow-md hover:shadow-lg"
-            whileHover={{ scale: 1.02, y: -1 }}
-            whileTap={{ scale: 0.96 }}
-            transition={spring}
-          >
-            <Plus size={22} color="var(--md-sys-color-primary)" strokeWidth={2.5} />
-            <span className="hidden lg:inline">Créer</span>
-          </motion.button>
+          <div className="relative hidden sm:block">
+            <motion.button
+              onClick={onCreate}
+              className="flex items-center gap-2 rounded-2xl bg-white px-5 py-3 text-[14px] font-medium text-[#3c4043] shadow-md hover:shadow-lg"
+              whileHover={{ scale: 1.02, y: -1 }}
+              whileTap={{ scale: 0.96 }}
+              transition={spring}
+            >
+              <Plus size={22} color="var(--md-sys-color-primary)" strokeWidth={2.5} />
+              <span className="hidden lg:inline">Créer</span>
+            </motion.button>
+
+            <AnimatePresence>
+              {hasAi && createMenuOpen && (
+                <>
+                  <motion.div
+                    className="fixed inset-0 z-40"
+                    initial={{ opacity: 0 }}
+                    animate={{ opacity: 1 }}
+                    exit={{ opacity: 0 }}
+                    onClick={onCloseCreateMenu}
+                  />
+                  <motion.div
+                    className="absolute right-0 top-14 z-50 w-56 overflow-hidden rounded-2xl bg-white shadow-xl ring-1 ring-black/5"
+                    initial={{ opacity: 0, y: -8, scale: 0.95 }}
+                    animate={{ opacity: 1, y: 0, scale: 1 }}
+                    exit={{ opacity: 0, y: -8, scale: 0.95 }}
+                    transition={{ duration: 0.15 }}
+                  >
+                    <div className="p-1.5">
+                      <button
+                        onClick={onCreateManual}
+                        className="flex w-full items-center gap-3 rounded-xl px-4 py-3 text-[14px] text-[#3c4043] transition-colors hover:bg-[#f1f3f4]"
+                      >
+                        <PenLine size={18} className="text-[#5f6368]" />
+                        Créer manuellement
+                      </button>
+                      <button
+                        onClick={onCreateAi}
+                        className="flex w-full items-center gap-3 rounded-xl px-4 py-3 text-[14px] text-[#8b5e34] transition-colors hover:bg-[#fdf6ef]"
+                      >
+                        <Sparkles size={18} className="text-[#8b5e34]" />
+                        Planifier avec l&apos;IA
+                      </button>
+                    </div>
+                  </motion.div>
+                </>
+              )}
+            </AnimatePresence>
+          </div>
 
           {/* Menu trois points — mobile uniquement */}
           <button onClick={() => setMobileMenu((p) => !p)} className="md3-icon-btn shrink-0 md:hidden" aria-label="Menu">

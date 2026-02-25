@@ -79,6 +79,21 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Dates invalides" }, { status: 400 });
   }
 
+  const now = new Date();
+  if (startDate.getTime() < now.getTime()) {
+    return NextResponse.json(
+      { error: "La date et l'heure de début ne peuvent pas être dans le passé" },
+      { status: 400 },
+    );
+  }
+
+  if (endDate.getTime() <= startDate.getTime()) {
+    return NextResponse.json(
+      { error: "L'heure de fin doit être après l'heure de début" },
+      { status: 400 },
+    );
+  }
+
   let targetCalendarId = calendarId;
   if (!targetCalendarId) {
     const defaultCalendar = await prisma.calendar.findFirst({
