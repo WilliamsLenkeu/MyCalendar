@@ -3,40 +3,52 @@
 import { useEffect, useRef, useState } from "react";
 import { motion } from "framer-motion";
 import { X, Clock, Calendar, AlignLeft, Repeat, MapPin, Type } from "lucide-react";
-import type { CalendarData } from "@/lib/types";
+import type { CalendarData, EventData } from "@/lib/types";
 import { toDatetimeLocalValue } from "@/lib/date-utils";
+
+interface SavePayload {
+  title: string;
+  description: string;
+  startDateTime: string;
+  endDateTime: string;
+  calendarId: string;
+  recurrenceType: string;
+  location: string;
+}
 
 interface Props {
   calendars: CalendarData[];
   defaultStart?: Date;
   defaultEnd?: Date;
-  onSave: (data: {
-    title: string;
-    description: string;
-    startDateTime: string;
-    endDateTime: string;
-    calendarId: string;
-    recurrenceType: string;
-    location: string;
-  }) => void;
+  editEvent?: EventData;
+  onSave: (data: SavePayload) => void;
   onClose: () => void;
 }
 
 const spring = { type: "spring" as const, stiffness: 400, damping: 30 };
 
-export function EventModal({ calendars, defaultStart, defaultEnd, onSave, onClose }: Props) {
+export function EventModal({ calendars, defaultStart, defaultEnd, editEvent, onSave, onClose }: Props) {
   const overlayRef = useRef<HTMLDivElement>(null);
   const titleRef = useRef<HTMLInputElement>(null);
+  const isEdit = !!editEvent;
 
-  const [title, setTitle] = useState("");
-  const [description, setDescription] = useState("");
-  const [location, setLocation] = useState("");
-  const [startDT, setStartDT] = useState(toDatetimeLocalValue(defaultStart ?? new Date()));
-  const [endDT, setEndDT] = useState(toDatetimeLocalValue(defaultEnd ?? new Date(Date.now() + 3600000)));
-  const [calendarId, setCalendarId] = useState(calendars.find((c) => c.isDefault)?.id ?? calendars[0]?.id ?? "");
-  const [recurrence, setRecurrence] = useState("");
+  const [title, setTitle] = useState(editEvent?.title ?? "");
+  const [description, setDescription] = useState(editEvent?.description ?? "");
+  const [location, setLocation] = useState(editEvent?.location ?? "");
+  const [startDT, setStartDT] = useState(
+    toDatetimeLocalValue(editEvent ? new Date(editEvent.startDateTime) : (defaultStart ?? new Date()))
+  );
+  const [endDT, setEndDT] = useState(
+    toDatetimeLocalValue(editEvent ? new Date(editEvent.endDateTime) : (defaultEnd ?? new Date(Date.now() + 3600000)))
+  );
+  const [calendarId, setCalendarId] = useState(
+    editEvent?.calendarId ?? calendars.find((c) => c.isDefault)?.id ?? calendars[0]?.id ?? ""
+  );
+  const [recurrence, setRecurrence] = useState(editEvent?.recurrenceType ?? "");
   const [saving, setSaving] = useState(false);
-  const [showMore, setShowMore] = useState(false);
+  const [showMore, setShowMore] = useState(
+    isEdit && !!(editEvent?.description || editEvent?.recurrenceType)
+  );
 
   useEffect(() => {
     titleRef.current?.focus();
@@ -92,7 +104,9 @@ export function EventModal({ calendars, defaultStart, defaultEnd, onSave, onClos
         </div>
 
         <div className="flex items-center justify-between px-5 pt-2 pb-3 sm:px-6 sm:pt-5">
-          <h2 className="text-[18px] sm:text-[20px] font-medium text-[#202124]">Nouvel événement</h2>
+          <h2 className="text-[18px] sm:text-[20px] font-medium text-[#202124]">
+            {isEdit ? "Modifier l\u2019événement" : "Nouvel événement"}
+          </h2>
           <button onClick={onClose} className="md3-icon-btn" style={{ width: 36, height: 36 }}>
             <X size={20} color="#5f6368" />
           </button>
@@ -100,7 +114,6 @@ export function EventModal({ calendars, defaultStart, defaultEnd, onSave, onClos
 
         <form onSubmit={handleSubmit}>
           <div className="space-y-1 px-5 sm:px-6">
-            {/* Titre */}
             <div className="relative">
               <Type size={18} className="absolute left-0 top-3.5 text-[#80868b]" />
               <input
@@ -113,7 +126,6 @@ export function EventModal({ calendars, defaultStart, defaultEnd, onSave, onClos
               />
             </div>
 
-            {/* Horaires */}
             <div className="flex items-start gap-3 pt-4">
               <Clock size={18} className="mt-3 shrink-0 text-[#5f6368]" />
               <div className="flex-1 grid grid-cols-1 gap-2 sm:grid-cols-2">
@@ -128,7 +140,6 @@ export function EventModal({ calendars, defaultStart, defaultEnd, onSave, onClos
               </div>
             </div>
 
-            {/* Lieu */}
             <div className="flex items-center gap-3 pt-3">
               <MapPin size={18} className="shrink-0 text-[#5f6368]" />
               <input
@@ -139,7 +150,6 @@ export function EventModal({ calendars, defaultStart, defaultEnd, onSave, onClos
               />
             </div>
 
-            {/* Calendrier */}
             <div className="flex items-center gap-3 pt-2">
               <Calendar size={18} className="shrink-0 text-[#5f6368]" />
               <div className="flex flex-1 items-center gap-2">
@@ -152,7 +162,6 @@ export function EventModal({ calendars, defaultStart, defaultEnd, onSave, onClos
               </div>
             </div>
 
-            {/* Bouton plus d'options */}
             {!showMore && (
               <button
                 type="button"
@@ -163,7 +172,6 @@ export function EventModal({ calendars, defaultStart, defaultEnd, onSave, onClos
               </button>
             )}
 
-            {/* Options étendues */}
             {showMore && (
               <motion.div
                 initial={{ height: 0, opacity: 0 }}
@@ -204,7 +212,7 @@ export function EventModal({ calendars, defaultStart, defaultEnd, onSave, onClos
               whileTap={{ scale: 0.96 }}
               transition={spring}
             >
-              {saving ? "Enregistrement..." : "Enregistrer"}
+              {saving ? "Enregistrement..." : isEdit ? "Modifier" : "Enregistrer"}
             </motion.button>
           </div>
         </form>

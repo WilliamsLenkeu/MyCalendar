@@ -8,9 +8,10 @@ interface Props {
   date: Date;
   events: EventData[];
   onSlotClick?: (start: Date, end: Date) => void;
+  onEventClick?: (event: EventData) => void;
 }
 
-export function DayView({ date, events, onSlotClick }: Props) {
+export function DayView({ date, events, onSlotClick, onEventClick }: Props) {
   const today = isToday(date);
 
   return (
@@ -36,7 +37,7 @@ export function DayView({ date, events, onSlotClick }: Props) {
           </span>
         </div>
       </div>
-      <TimeGrid dates={[date]} events={events} onSlotClick={onSlotClick} />
+      <TimeGrid dates={[date]} events={events} onSlotClick={onSlotClick} onEventClick={onEventClick} />
     </div>
   );
 }

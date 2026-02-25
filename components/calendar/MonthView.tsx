@@ -9,6 +9,7 @@ interface Props {
   currentDate: Date;
   events: EventData[];
   onDayClick: (d: Date) => void;
+  onEventClick?: (event: EventData) => void;
 }
 
 const MAX_VISIBLE = 3;
@@ -17,7 +18,7 @@ function eventsForDay(events: EventData[], day: Date) {
   return events.filter((e) => isSameDay(new Date(e.startDateTime), day));
 }
 
-export function MonthView({ currentDate, events, onDayClick }: Props) {
+export function MonthView({ currentDate, events, onDayClick, onEventClick }: Props) {
   const days = getCalendarGridDays(currentDate);
 
   return (
@@ -58,7 +59,7 @@ export function MonthView({ currentDate, events, onDayClick }: Props) {
               </span>
               <div className="flex flex-col gap-[3px] overflow-hidden">
                 {dayEvts.slice(0, MAX_VISIBLE).map((ev) => (
-                  <EventChip key={ev.id} event={ev} />
+                  <EventChip key={ev.id} event={ev} onClick={onEventClick} />
                 ))}
                 {overflow > 0 && (
                   <span className="mt-0.5 px-1 text-[10px] font-semibold text-[var(--md-sys-color-primary)]">

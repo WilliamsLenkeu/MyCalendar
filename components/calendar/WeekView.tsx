@@ -8,9 +8,10 @@ interface Props {
   weekStart: Date;
   events: EventData[];
   onSlotClick?: (start: Date, end: Date) => void;
+  onEventClick?: (event: EventData) => void;
 }
 
-export function WeekView({ weekStart, events, onSlotClick }: Props) {
+export function WeekView({ weekStart, events, onSlotClick, onEventClick }: Props) {
   const days = Array.from({ length: 7 }, (_, i) => addDays(weekStart, i));
 
   return (
@@ -43,7 +44,7 @@ export function WeekView({ weekStart, events, onSlotClick }: Props) {
           })}
         </div>
       </div>
-      <TimeGrid dates={days} events={events} onSlotClick={onSlotClick} />
+      <TimeGrid dates={days} events={events} onSlotClick={onSlotClick} onEventClick={onEventClick} />
     </div>
   );
 }

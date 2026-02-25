@@ -12,6 +12,7 @@ interface Props {
   dates: Date[];
   events: EventData[];
   onSlotClick?: (start: Date, end: Date) => void;
+  onEventClick?: (event: EventData) => void;
 }
 
 function getEventsForDay(events: EventData[], day: Date) {
@@ -37,7 +38,7 @@ function eventPosition(event: EventData, day: Date) {
   };
 }
 
-export function TimeGrid({ dates, events, onSlotClick }: Props) {
+export function TimeGrid({ dates, events, onSlotClick, onEventClick }: Props) {
   const containerRef = useRef<HTMLDivElement>(null);
   const [nowPos, setNowPos] = useState<number | null>(null);
   const [nowCol, setNowCol] = useState(-1);
@@ -65,7 +66,7 @@ export function TimeGrid({ dates, events, onSlotClick }: Props) {
   function handleClick(day: Date, e: React.MouseEvent<HTMLDivElement>) {
     if (!onSlotClick) return;
     const rect = e.currentTarget.getBoundingClientRect();
-    const y = e.clientY - rect.top + (containerRef.current?.scrollTop ?? 0);
+    const y = e.clientY - rect.top;
     const totalMin = Math.floor((y / HOUR_HEIGHT) * 60);
     const hour = Math.floor(totalMin / 60);
     const min30 = Math.floor((totalMin % 60) / 30) * 30;
@@ -76,7 +77,7 @@ export function TimeGrid({ dates, events, onSlotClick }: Props) {
 
   function handleMouseMove(colIdx: number, e: React.MouseEvent<HTMLDivElement>) {
     const rect = e.currentTarget.getBoundingClientRect();
-    const y = e.clientY - rect.top + (containerRef.current?.scrollTop ?? 0);
+    const y = e.clientY - rect.top;
     const hour = Math.floor(y / HOUR_HEIGHT);
     setHoverSlot({ col: colIdx, hour: Math.min(hour, 23) });
   }
@@ -118,7 +119,7 @@ export function TimeGrid({ dates, events, onSlotClick }: Props) {
 
                 {dayEvents.map((ev) => {
                   const pos = eventPosition(ev, day);
-                  return <EventBlock key={ev.id} event={ev} top={pos.top} height={pos.height} />;
+                  return <EventBlock key={ev.id} event={ev} top={pos.top} height={pos.height} onClick={onEventClick} />;
                 })}
 
                 {nowCol === colIdx && nowPos !== null && (

@@ -8,9 +8,10 @@ interface Props {
   event: EventData;
   top: number;
   height: number;
+  onClick?: (event: EventData) => void;
 }
 
-export function EventBlock({ event, top, height }: Props) {
+export function EventBlock({ event, top, height, onClick }: Props) {
   const color = event.calendar?.color ?? "var(--md-sys-color-primary)";
   const startTime = new Date(event.startDateTime).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" });
   const endTime = new Date(event.endDateTime).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" });
@@ -29,6 +30,7 @@ export function EventBlock({ event, top, height }: Props) {
         backgroundColor: color,
         zIndex: 1,
       }}
+      onClick={(e) => { e.stopPropagation(); onClick?.(event); }}
     >
       <div
         className="h-full px-2 py-1"

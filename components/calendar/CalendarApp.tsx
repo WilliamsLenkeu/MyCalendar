@@ -26,6 +26,7 @@ import { WeekView } from "./WeekView";
 import { MonthView } from "./MonthView";
 import { DayView } from "./DayView";
 import { EventModal } from "./EventModal";
+import { EventDetailModal } from "./EventDetailModal";
 import { BottomNav } from "./BottomNav";
 
 interface Props {
@@ -64,6 +65,8 @@ const slideVariants = {
   exit: (dir: number) => ({ x: dir > 0 ? -60 : 60, opacity: 0 }),
 };
 
+type DetailState = { open: false } | { open: true; event: EventData };
+
 export function CalendarApp({ user }: Props) {
   const isMobile = useIsMobile();
   const [view, setView] = useState<CalendarView>("week");
@@ -73,6 +76,7 @@ export function CalendarApp({ user }: Props) {
   const [events, setEvents] = useState<EventData[]>([]);
   const [loading, setLoading] = useState(true);
   const [modal, setModal] = useState<ModalState>({ open: false });
+  const [detail, setDetail] = useState<DetailState>({ open: false });
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [navDirection, setNavDirection] = useState(1);
 
@@ -157,10 +161,9 @@ export function CalendarApp({ user }: Props) {
     return () => clearInterval(interval);
   }, []);
 
-  // Raccourcis clavier
   useEffect(() => {
     function handleKey(e: KeyboardEvent) {
-      if (modal.open) return;
+      if (modal.open || detail.open) return;
       const target = e.target as HTMLElement;
       if (target.tagName === "INPUT" || target.tagName === "TEXTAREA" || target.tagName === "SELECT") return;
 
@@ -171,7 +174,7 @@ export function CalendarApp({ user }: Props) {
         case "m": case "M": setView("month"); break;
         case "ArrowLeft": navigate(-1); break;
         case "ArrowRight": navigate(1); break;
-        case "c": case "C": if (!e.metaKey && !e.ctrlKey) openModal(); break;
+        case "c": case "C": if (!e.metaKey && !e.ctrlKey) openCreateModal(); break;
       }
     }
     window.addEventListener("keydown", handleKey);
@@ -188,7 +191,7 @@ export function CalendarApp({ user }: Props) {
     }
   }
 
-  function openModal(start?: Date, end?: Date) {
+  function openCreateModal(start?: Date, end?: Date) {
     setModal({
       open: true,
       defaultStart: start ?? new Date(),
@@ -196,9 +199,20 @@ export function CalendarApp({ user }: Props) {
     });
   }
 
+  function openEditModal(event: EventData) {
+    setDetail({ open: false });
+    setModal({ open: true, editEvent: event });
+  }
+
   function closeModal() { setModal({ open: false }); }
 
-  async function handleCreateEvent(data: {
+  function openDetail(event: EventData) {
+    setDetail({ open: true, event });
+  }
+
+  function closeDetail() { setDetail({ open: false }); }
+
+  async function handleSaveEvent(data: {
     title: string;
     description: string;
     startDateTime: string;
@@ -208,12 +222,29 @@ export function CalendarApp({ user }: Props) {
     location: string;
   }) {
     try {
-      const res = await fetch("/api/events", {
-        method: "POST",
+      const isEdit = !!modal.editEvent;
+      const url = isEdit ? `/api/events/${modal.editEvent!.id}` : "/api/events";
+      const method = isEdit ? "PUT" : "POST";
+
+      const res = await fetch(url, {
+        method,
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(data),
       });
-      if (res.ok) { closeModal(); await fetchEvents(); }
+      if (res.ok) {
+        closeModal();
+        await fetchEvents();
+      }
+    } catch { /* silencieux */ }
+  }
+
+  async function handleDeleteEvent(id: string) {
+    try {
+      const res = await fetch(`/api/events/${id}`, { method: "DELETE" });
+      if (res.ok) {
+        closeDetail();
+        await fetchEvents();
+      }
     } catch { /* silencieux */ }
   }
 
@@ -227,7 +258,6 @@ export function CalendarApp({ user }: Props) {
 
   function goToDay(date: Date) { setCurrentDate(date); setView("day"); }
 
-  // Swipe mobile
   function handleTouchStart(e: React.TouchEvent) {
     touchStartX.current = e.touches[0].clientX;
     touchStartY.current = e.touches[0].clientY;
@@ -252,7 +282,7 @@ export function CalendarApp({ user }: Props) {
         currentDate={view === "week" ? weekStart : currentDate}
         onViewChange={setView}
         onNavigate={navigate}
-        onCreate={() => openModal()}
+        onCreate={() => openCreateModal()}
         onToggleSidebar={() => setSidebarOpen((p) => !p)}
         user={user}
       />
@@ -276,7 +306,6 @@ export function CalendarApp({ user }: Props) {
         >
           {loading ? (
             <div className="h-full">
-              {/* Shimmer header jours */}
               <div className="flex border-b border-[#f1f3f4]">
                 <div className="shrink-0" style={{ width: 56 }} />
                 <div className="grid flex-1 gap-px" style={{ gridTemplateColumns: `repeat(${view === "day" ? 1 : 7}, 1fr)` }}>
@@ -288,7 +317,6 @@ export function CalendarApp({ user }: Props) {
                   ))}
                 </div>
               </div>
-              {/* Shimmer grille horaire */}
               <div className="flex">
                 <div className="shrink-0 space-y-0" style={{ width: 56 }}>
                   {Array.from({ length: 10 }, (_, i) => (
@@ -325,13 +353,13 @@ export function CalendarApp({ user }: Props) {
                 transition={{ type: "spring", stiffness: 400, damping: 35, mass: 0.8 }}
               >
                 {view === "week" && (
-                  <WeekView weekStart={weekStart} events={filteredEvents} onSlotClick={(s, e) => openModal(s, e)} />
+                  <WeekView weekStart={weekStart} events={filteredEvents} onSlotClick={(s, e) => openCreateModal(s, e)} onEventClick={openDetail} />
                 )}
                 {view === "month" && (
-                  <MonthView currentDate={currentDate} events={filteredEvents} onDayClick={goToDay} />
+                  <MonthView currentDate={currentDate} events={filteredEvents} onDayClick={goToDay} onEventClick={openDetail} />
                 )}
                 {view === "day" && (
-                  <DayView date={currentDate} events={filteredEvents} onSlotClick={(s, e) => openModal(s, e)} />
+                  <DayView date={currentDate} events={filteredEvents} onSlotClick={(s, e) => openCreateModal(s, e)} onEventClick={openDetail} />
                 )}
               </motion.div>
             </AnimatePresence>
@@ -339,7 +367,7 @@ export function CalendarApp({ user }: Props) {
 
           {isMobile && (
             <motion.button
-              onClick={() => openModal()}
+              onClick={() => openCreateModal()}
               className="fixed right-4 z-30 flex h-14 w-14 items-center justify-center rounded-2xl bg-[var(--md-sys-color-primary)] text-white"
               style={{ bottom: 80, boxShadow: "0 4px 12px rgba(139,94,52,0.35)" }}
               whileTap={{ scale: 0.9 }}
@@ -360,8 +388,20 @@ export function CalendarApp({ user }: Props) {
             calendars={calendars}
             defaultStart={modal.defaultStart}
             defaultEnd={modal.defaultEnd}
-            onSave={handleCreateEvent}
+            editEvent={modal.editEvent}
+            onSave={handleSaveEvent}
             onClose={closeModal}
+          />
+        )}
+      </AnimatePresence>
+
+      <AnimatePresence>
+        {detail.open && (
+          <EventDetailModal
+            event={detail.event}
+            onEdit={() => openEditModal(detail.event)}
+            onDelete={handleDeleteEvent}
+            onClose={closeDetail}
           />
         )}
       </AnimatePresence>
